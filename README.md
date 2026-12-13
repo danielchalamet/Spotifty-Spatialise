@@ -2,11 +2,12 @@
 
 This experimental patch enables the macOS Spatialise Stereo menu for the desktop Spotify client. The app renders through AVFoundation in its own process. The patcher updates the installed app at its existing path and can restore it later.
 
-## Supported build
+## Compatibility
 
-- Apple silicon.
-- Spotify **1.3.13.2972**, ARM64 executable with SHA-256 `14bc7cabd3d0aa79b5320e8acc08f5a6def26dab3fa20b104a1f952e7452a562`.
-- Spatialise Stereo was observed on a MacBook Air M1, macOS 15.8.1 and AirPods Pro. macOS showed **Fixed** selected and **Head Tracked** available. The install and rollback workflow was tested separately on a test bundle.
+- Apple silicon with a native ARM64 Spotify executable.
+- Spotify **1.3.13.2972** played with Spatialise Stereo on a MacBook Air M1, macOS 15.8.1 and AirPods Pro. macOS showed **Fixed** selected and **Head Tracked** available.
+- The adaptive patcher identifies the AVFoundation backend branch and the sample-buffer renderer initialization using instruction patterns, imports and Objective-C selector names. It applies the patch only when both sites match uniquely and verified executable padding is available. The file hash is used to match each installation to its own rollback bundle.
+- Compatibility with later Spotify releases depends on their binary layout. The adaptive workflow was checked against the known build and altered test copies. A later official build has yet to be verified.
 
 ## Patch and restore
 
@@ -25,12 +26,12 @@ CLI usage for the default location:
 
 Append `--app "/absolute/path/Spotify.app"` for a different install. The parent folder must be writable and its filesystem must support atomic directory exchange. If your account cannot modify `/Applications`, move Spotify to `~/Applications` in Finder before patching. You can also invoke the file via `/bin/bash ./Patch-Spotify.command`.
 
-The patcher prepares and verifies a locally ad-hoc-signed bundle before atomically exchanging it with the installed copy. The other version stays in the hidden `.Spotify.app.spatial-patch` directory alongside Spotify. Keep that folder for rollback. If the installed executable changes externally, including through an app update, the patcher leaves it in place and preserves the backup. It does not monitor Spotify or detect playback issues automatically.
+The patcher prepares and verifies a locally ad-hoc-signed bundle before atomically exchanging it with the installed copy. The other version stays in the hidden `.Spotify.app.spatial-patch` directory alongside Spotify. Keep that folder for rollback. After a Spotify update, run the patcher again. It checks the new executable and can create a separate rollback record if the layout matches. Older backups stay in the same folder. If the layout changed, the scan stops before patching. The patcher runs when you invoke it.
 
 ## What changes
 
 The patch selects Spotify's existing AVFoundation audio renderer and sets `allowedAudioSpatializationFormats` before buffers are queued. This enables Apple's processing of the stereo mix. Dolby Atmos masters are a separate source format.
 
-This repository contains source code for the patcher. Supply your own local copy of Spotify. Each new executable build requires separate analysis and testing.
+This repository contains source code for the patcher. Supply your own local copy of Spotify. A build with a different audio-code layout requires a patcher update.
 
 Unofficial project. Spotify and AirPods are trademarks of their respective owners.
